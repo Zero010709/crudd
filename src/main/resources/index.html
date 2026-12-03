@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD Hello World</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; }
+        .form { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 8px; }
+        button { padding: 8px 16px; cursor: pointer; }
+        .task { display: flex; align-items: center; gap: 10px; padding: 10px; border-bottom: 1px solid #eee; }
+        .task.done .title { text-decoration: line-through; color: #888; }
+        .title { flex: 1; }
+    </style>
+</head>
+<body>
+<h1>📝 CRUD Hello World</h1>
+
+<div class="form">
+    <input id="taskInput" type="text" placeholder="Новая задача...">
+    <button onclick="createTask()">Добавить</button>
+</div>
+
+<div id="taskList"></div>
+
+<script>
+    const API = '/api/tasks';
+
+    async function loadTasks() {
+        const res = await fetch(API);
+        const tasks = await res.json();
+        document.getElementById('taskList').innerHTML = tasks.map(t => `
+            <div class="task ${t.completed ? 'done' : ''}">
+                <span class="title">${t.title}</span>
+                <button onclick="toggleTask(${t.id}, ${!t.completed}, '${t.title}')">
+                    ${t.completed ? '↩' : '✓'}
+                </button>
+                <button onclick="deleteTask(${t.id})">✕</button>
+            </div>
+        `).join('');
+    }
+
+    async function createTask() {
+        const input = document.getElementById('taskInput');
+        if (!input.value.trim()) return;
+        await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: input.value })
+        });
+        input.value = '';
+        loadTasks();
+    }
+
+    async function toggleTask(id, completed, title) {
+        await fetch(`${API}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, completed })
+        });
+        loadTasks();
+    }
+
+    async function deleteTask(id) {
+        await fetch(`${API}/${id}`, { method: 'DELETE' });
+        loadTasks();
+    }
+
+    loadTasks();
+</script>
+</body>
+</html>
